@@ -11,42 +11,78 @@
     body {
       margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: #fdf8f9; color: #8c3246;
-      display: flex; justify-content: center; align-items: center; height: 100vh;
+      display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh;
     }
-    .loader { text-align: center; font-size: 1rem; font-weight: 500; }
+    .loader { text-align: center; font-size: 1.05rem; font-weight: 500; padding: 20px; }
+    .sub { font-size: 0.82rem; color: #888; margin-top: 8px; }
   </style>
 </head>
 <body>
-  <div class="loader" id="status">🌸 正在載入每日情報看板...</div>
+  <div class="loader" id="status">
+    🌸 正在為你即時整理每日情報看板...
+    <div class="sub">首次載入需時約 3-5 秒，請稍候</div>
+  </div>
 
   <script>
-    const APP_URL = "https://script.google.com/macros/s/AKfycbzo1cYUAJwX7W2WICsHMtKqfFIvjCT-vJige48-nA52MYT0zdBTsy45EITLKjLwqoJsCg/exec";
+    const TARGET_URL = "https://script.google.com/macros/s/AKfycbxTzdyZM_XEogLRGkNhK9PgsPnK3pZTMDR28oBGrRi9IYac8U-ZHm9fMTe7PNkmDsmu-g/exec";
+
+    // 使用多線程免費 CORS 代理中轉讀取，繞過 Google 跨域限制
+    const PROXIES = [
+      "https://allorigins.win" + encodeURIComponent(TARGET_URL),
+      "https://corsproxy.io?" + encodeURIComponent(TARGET_URL)
+    ];
+
+    async function fetchWithFallback() {
+      for (let i = 0; i < PROXIES.length; i++) {
+        try {
+          const res = await fetch(PROXIES[i]);
+          if (res.ok) {
+            const text = await res.text();
+            if (text && text.length > 200) return text;
+          }
+        } catch (e) {}
+      }
+      throw new Error("網絡中轉連線逾時，請重新整理頁面。");
+    }
 
     async function renderCleanPage() {
       try {
-        const res = await fetch(APP_URL, { redirect: "follow" });
-        const rawHtml = await res.text();
+        const rawHtml = await fetchWithFallback();
 
-        // 從 Google Apps Script 回傳的框架中提取你真正的網頁 HTML (userHtml)
-        const match = rawHtml.match(/userHtml\s*:\s*"((?:[^"\\]|\\.)*)"/);
+        // 提取 Google Apps Script 內嵌的純淨網頁內容 (userHtml)，自動剝離頂部 Google 警告橫幅
         let cleanHtml = "";
+        const marker = 'userHtml":"';
+        const startIdx = rawHtml.indexOf(marker);
 
-        if (match && match[1]) {
-          // 解碼 JSON 轉義字串，還原純淨 HTML
-          cleanHtml = JSON.parse('"' + match[1] + '"');
+        if (startIdx !== -1) {
+          let endIdx = startIdx + marker.length;
+          let escaped = false;
+          while (endIdx < rawHtml.length) {
+            const ch = rawHtml[endIdx];
+            if (escaped) {
+              escaped = false;
+            } else if (ch === "\\") {
+              escaped = true;
+            } else if (ch === '"') {
+              break;
+            }
+            endIdx++;
+          }
+          const jsonStr = rawHtml.substring(startIdx + marker.length - 1, endIdx + 1);
+          cleanHtml = JSON.parse(jsonStr);
         } else {
           cleanHtml = rawHtml;
         }
 
-        // 動態確保淺色花朵背景正常顯示
+        // 注入淺色花朵背景圖，確保視覺效果完整呈現
         const bgUrl = atob("aHR0cHM6Ly9pbWFnZXMudW5zcGxhc2guY29tL3Bob3RvLTE1MjIzODMyMjU2NTMtZWQ0NzExYjMzNzE1P2F1dG89Zm9ybWF0JmZpdD1jcm9wJnc9MTYwMCZxPTgw");
-        const styleFix = `<style>body { background-image: linear-gradient(rgba(255,250,251,0.78), rgba(255,250,251,0.84)), url("${bgUrl}") !important; }</style>`;
+        const styleFix = `<style>body { background-image: linear-gradient(rgba(255,250,251,0.78), rgba(255,250,251,0.84)), url("${bgUrl}") !important; background-size: cover !important; background-position: center !important; background-attachment: fixed !important; }</style>`;
 
         document.open();
         document.write(styleFix + cleanHtml);
         document.close();
       } catch (e) {
-        document.getElementById("status").innerHTML = "⚠️ 載入失敗，請確認網絡連線或稍後重試。<br><small>" + e.message + "</small>";
+        document.getElementById("status").innerHTML = "⚠️ 載入失敗，請下拉重新整理頁面。<br><div class='sub'>" + e.message + "</div>";
       }
     }
 
