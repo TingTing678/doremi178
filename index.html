@@ -8,46 +8,49 @@
   <meta name="robots" content="noindex, nofollow">
   <title>每日情報看板</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: #fdf8f9;
-      background-size: cover;
-      background-position: center;
+    body {
+      margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #fdf8f9; color: #8c3246;
+      display: flex; justify-content: center; align-items: center; height: 100vh;
     }
-    .frame-wrapper {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      position: relative;
-    }
-    /* 將頂部 Google 提示橫幅向上推移 38px 隱藏，並補回對應高度 */
-    iframe {
-      width: 100%;
-      height: calc(100% + 38px);
-      border: none;
-      position: absolute;
-      top: -38px;
-      left: 0;
-      background: transparent;
-    }
+    .loader { text-align: center; font-size: 1rem; font-weight: 500; }
   </style>
 </head>
 <body>
-  <div class="frame-wrapper">
-    <iframe id="app-frame" allowtransparency="true"></iframe>
-  </div>
+  <div class="loader" id="status">🌸 正在載入每日情報看板...</div>
 
   <script>
-    // 動態設定淺色花朵背景圖
-    const bgUrl = atob("aHR0cHM6Ly9pbWFnZXMudW5zcGxhc2guY29tL3Bob3RvLTE1MjIzODMyMjU2NTMtZWQ0NzExYjMzNzE1P2F1dG89Zm9ybWF0JmZpdD1jcm9wJnc9MTYwMCZxPTgw");
-    document.body.style.backgroundImage = `linear-gradient(rgba(255,250,251,0.75), rgba(255,250,251,0.82)), url("${bgUrl}")`;
-
-    // 載入你現有的 Google Apps Script /exec 網址
     const APP_URL = "https://script.google.com/macros/s/AKfycbzo1cYUAJwX7W2WICsHMtKqfFIvjCT-vJige48-nA52MYT0zdBTsy45EITLKjLwqoJsCg/exec";
-    document.getElementById("app-frame").src = APP_URL;
+
+    async function renderCleanPage() {
+      try {
+        const res = await fetch(APP_URL, { redirect: "follow" });
+        const rawHtml = await res.text();
+
+        // 從 Google Apps Script 回傳的框架中提取你真正的網頁 HTML (userHtml)
+        const match = rawHtml.match(/userHtml\s*:\s*"((?:[^"\\]|\\.)*)"/);
+        let cleanHtml = "";
+
+        if (match && match[1]) {
+          // 解碼 JSON 轉義字串，還原純淨 HTML
+          cleanHtml = JSON.parse('"' + match[1] + '"');
+        } else {
+          cleanHtml = rawHtml;
+        }
+
+        // 動態確保淺色花朵背景正常顯示
+        const bgUrl = atob("aHR0cHM6Ly9pbWFnZXMudW5zcGxhc2guY29tL3Bob3RvLTE1MjIzODMyMjU2NTMtZWQ0NzExYjMzNzE1P2F1dG89Zm9ybWF0JmZpdD1jcm9wJnc9MTYwMCZxPTgw");
+        const styleFix = `<style>body { background-image: linear-gradient(rgba(255,250,251,0.78), rgba(255,250,251,0.84)), url("${bgUrl}") !important; }</style>`;
+
+        document.open();
+        document.write(styleFix + cleanHtml);
+        document.close();
+      } catch (e) {
+        document.getElementById("status").innerHTML = "⚠️ 載入失敗，請確認網絡連線或稍後重試。<br><small>" + e.message + "</small>";
+      }
+    }
+
+    renderCleanPage();
   </script>
 </body>
 </html>
