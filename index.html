@@ -8,92 +8,46 @@
   <meta name="robots" content="noindex, nofollow">
   <title>每日情報看板</title>
   <style>
-    * { box-sizing: border-box; }
-    :root { --card: rgba(255,255,255,0.88); --header: rgba(255,255,255,0.92); --text: #1c1c1e; --sub: #555558; --accent: #b84a62; --border: rgba(0,0,0,0.08); }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
-      width: 100%; overflow-x: hidden; margin: 0; padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; color: var(--text);
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
       background-color: #fdf8f9;
-      background-image: linear-gradient(rgba(255,250,251,0.78), rgba(255,250,251,0.84)), url("https://unsplash.com");
-      background-size: cover; background-position: center; background-attachment: fixed;
+      background-size: cover;
+      background-position: center;
     }
-    header { padding: 12px 16px; background: var(--header); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
-    .top { display: flex; justify-content: space-between; align-items: center; max-width: 1400px; margin: 0 auto; }
-    h1 { font-size: 1.18rem; margin: 0; color: #8c3246; }
-    .time { font-size: .75rem; color: var(--sub); }
-    .stocks { display: flex; gap: 10px; flex-wrap: wrap; padding-top: 8px; max-width: 1400px; margin: 0 auto; }
-    .stock-pill { background: rgba(255,255,255,0.95); border: 1px solid rgba(184,74,98,0.2); border-radius: 10px; padding: 4px 10px; font-size: .82rem; display: flex; align-items: center; gap: 6px; }
-    .s-name { font-weight: 600; color: #333; }
-    .s-price { font-weight: 700; }
-    .up { color: #16a34a; } .down { color: #dc2626; } .flat { color: #666; }
-    .nav { display: flex; gap: 6px; overflow-x: auto; padding-top: 8px; max-width: 1400px; margin: 0 auto; -webkit-overflow-scrolling: touch; }
-    .nav::-webkit-scrollbar { display: none; }
-    .btn { background: rgba(255,255,255,0.85); color: var(--text); text-decoration: none; font-size: .8rem; font-weight: 500; padding: 4px 10px; border-radius: 16px; white-space: nowrap; border: 1px solid var(--border); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; padding: 14px; max-width: 1400px; margin: 0 auto; }
-    @media(max-width: 600px) { .grid { grid-template-columns: 1fr; padding: 12px; gap: 12px; } }
-    .card { background: var(--card); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 14px; padding: 14px 16px; box-shadow: 0 2px 10px rgba(140,50,70,0.06); border: 1px solid rgba(255,255,255,0.7); scroll-margin-top: 125px; }
-    .card h2 { font-size: 1.02rem; margin: 0 0 10px; padding-bottom: 7px; border-bottom: 2px solid var(--accent); color: #7a283b; }
-    .news-item { margin-bottom: 11px; padding-bottom: 9px; border-bottom: 1px solid var(--border); }
-    .news-item:last-child { border: none; margin: 0; padding: 0; }
-    .news-title { font-weight: 600; font-size: .94rem; color: #1d1d1f; text-decoration: none; display: block; margin-bottom: 4px; line-height: 1.4; word-break: break-word; }
-    .news-title:hover, .news-title:active { color: var(--accent); }
-    .news-summary { font-size: .84rem; color: var(--sub); margin: 0; line-height: 1.42; word-break: break-word; }
-    .loading { text-align: center; padding: 40px 20px; color: #8c3246; font-weight: 500; grid-column: 1 / -1; }
+    .frame-wrapper {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      position: relative;
+    }
+    /* 將頂部 Google 提示橫幅向上推移 38px 隱藏，並補回對應高度 */
+    iframe {
+      width: 100%;
+      height: calc(100% + 38px);
+      border: none;
+      position: absolute;
+      top: -38px;
+      left: 0;
+      background: transparent;
+    }
   </style>
 </head>
 <body>
-  <header>
-    <div class="top">
-      <h1>🌸 每日情報看板</h1>
-      <span class="time" id="update-time">同步中...</span>
-    </div>
-    <div class="stocks" id="stocks-bar"></div>
-  </header>
-  <main class="grid" id="news-grid">
-    <div class="loading">🌸 正在為你即時整理最新情報與港股報價...</div>
-  </main>
+  <div class="frame-wrapper">
+    <iframe id="app-frame" allowtransparency="true"></iframe>
+  </div>
 
   <script>
-    // 👇 請在下方引號內貼上你的 Google Apps Script /exec 網址
-    const API_URL = "https://script.google.com/macros/s/AKfycbzo1cYUAJwX7W2WICsHMtKqfFIvjCT-vJige48-nA52MYT0zdBTsy45EITLKjLwqoJsCg/exec";
+    // 動態設定淺色花朵背景圖
+    const bgUrl = atob("aHR0cHM6Ly9pbWFnZXMudW5zcGxhc2guY29tL3Bob3RvLTE1MjIzODMyMjU2NTMtZWQ0NzExYjMzNzE1P2F1dG89Zm9ybWF0JmZpdD1jcm9wJnc9MTYwMCZxPTgw");
+    document.body.style.backgroundImage = `linear-gradient(rgba(255,250,251,0.75), rgba(255,250,251,0.82)), url("${bgUrl}")`;
 
-    function esc(s) {
-      if (!s) return "";
-      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    }
-
-    async function loadNews() {
-      try {
-        const res = await fetch(API_URL);
-        const data = await res.json();
-
-        document.getElementById("update-time").textContent = "更新於 " + data.updatedAt;
-
-        const stocksHtml = data.stocks.map(st => {
-          if (!st.price) return `<div class="stock-pill"><span class="s-name">${esc(st.name)}</span><span class="flat">載入失敗</span></div>`;
-          const cls = st.diff > 0 ? "up" : (st.diff < 0 ? "down" : "flat");
-          const sign = st.diff > 0 ? "+" : "";
-          return `<div class="stock-pill"><span class="s-name">${esc(st.name)} (${esc(st.code)})</span><span class="s-price ${cls}">$${esc(st.price)} (${sign}${esc(st.pct)}%)</span></div>`;
-        }).join("");
-        document.getElementById("stocks-bar").innerHTML = stocksHtml;
-
-        const gridHtml = data.sections.map(sec => {
-          const itemsHtml = sec.items.length ? sec.items.map(it => `
-            <div class="news-item">
-              <a href="${esc(it.link)}" target="_blank" rel="noopener noreferrer" class="news-title">${esc(it.title)}</a>
-              ${it.summary ? `<p class="news-summary">${esc(it.summary)}</p>` : ""}
-            </div>
-          `).join("") : `<p class="news-summary">暫無最新消息</p>`;
-
-          return `<section class="card" id="${esc(sec.id)}"><h2>${esc(sec.category)}</h2>${itemsHtml}</section>`;
-        }).join("");
-        document.getElementById("news-grid").innerHTML = gridHtml;
-      } catch (e) {
-        document.getElementById("news-grid").innerHTML = `<div class="loading">⚠️ 載入失敗，請確認 API_URL 是否正確且已設為「任何人」可存取。</div>`;
-      }
-    }
-
-    loadNews();
+    // 載入你現有的 Google Apps Script /exec 網址
+    const APP_URL = "https://script.google.com/macros/s/AKfycbzo1cYUAJwX7W2WICsHMtKqfFIvjCT-vJige48-nA52MYT0zdBTsy45EITLKjLwqoJsCg/exec";
+    document.getElementById("app-frame").src = APP_URL;
   </script>
 </body>
 </html>
